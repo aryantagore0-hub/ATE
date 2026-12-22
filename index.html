@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATE — Attack To Enemy</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div id="damage-vignette"></div>
+    <div id="flash-overlay"></div>
+
+    <div class="hud-top-left panel">
+      <div class="hud-label">मिशन • ऑपरेशन ATE</div>
+      <div id="objective-title">—</div>
+      <div id="objective-sub">—</div>
+    </div>
+
+    <div class="hud-top-right panel" id="timer-panel" style="display:none;">
+      <div class="hud-label" id="timer-label">धमाके तक</div>
+      <div id="c4-timer">60</div>
+    </div>
+
+    <div class="hud-crosshair" id="crosshair">
+      <span class="ch ch-t"></span><span class="ch ch-b"></span>
+      <span class="ch ch-l"></span><span class="ch ch-r"></span>
+      <span class="ch-dot"></span>
+    </div>
+    <div id="hitmarker">✕</div>
+
+    <div class="hud-bottom-left">
+      <div id="radio-box">
+        <span id="radio-speaker">रहस्यमयी आवाज़</span>
+        <span id="radio-text"></span>
+      </div>
+      <div class="health-wrap panel">
+        <div class="health-head"><span>जान</span><span id="health-num">100</span></div>
+        <div class="health-bar"><div id="health-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-right panel">
+      <div class="weapon-name" id="weapon-name">—</div>
+      <div class="ammo"><span id="ammo-mag">30</span><span class="ammo-sep">/</span><span id="ammo-reserve">90</span></div>
+      <div class="weapon-slots">
+        <div class="slot" data-slot="0"><b>1</b> चाकू</div>
+        <div class="slot" data-slot="1"><b>2</b> M1911</div>
+        <div class="slot" data-slot="2"><b>3</b> AK-74</div>
+      </div>
+      <div id="reload-hint"></div>
+    </div>
+
+    <div class="hud-center-bottom">
+      <div id="prompt"></div>
+      <div id="hold-bar"><div id="hold-fill"></div></div>
+    </div>
+
+    <div id="minimap-panel" class="panel">
+      <div class="minimap-head"><span>नक्शा</span><span class="minimap-north">उत्तर ↑</span></div>
+      <canvas id="minimap" width="200" height="200"></canvas>
+      <div class="minimap-legend">
+        <span><i class="mm-dot mm-you"></i>तुम</span>
+        <span><i class="mm-dot mm-enemy"></i>दुश्मन</span>
+        <span><i class="mm-dot mm-target"></i>लक्ष्य</span>
+      </div>
+    </div>
+
+    <div id="marker-layer"></div>
+  </div>
+
+  <!-- ================= TITLE ================= -->
+  <section id="screen-title" class="screen screen-title">
+    <div class="title-inner">
+      <div class="title-eyebrow">ऑपरेशन • स्टेल्थ • डिस्ट्रक्शन</div>
+      <h1 class="title-logo"><span>ATE</span></h1>
+      <div class="title-sub">ATTACK TO ENEMY</div>
+      <p class="title-tag">एक सैनिक। एक बेस। एक धमाका।</p>
+      <div class="title-buttons">
+        <button id="btn-start" class="btn btn-primary">मिशन शुरू करो</button>
+        <button id="btn-controls" class="btn">नियंत्रण देखो</button>
+      </div>
+      <div class="title-footer">v3.1 • नया: असली 3D मॉडल (AK-74, M1911, ऑफ़रोड जीप) व स्क्रीन-फिट UI • कीबोर्ड + माउस ज़रूरी है • पूरी स्क्रीन (F11) में सबसे अच्छा</div>
+    </div>
+    <div id="controls-panel" class="panel controls-panel hidden"></div>
+  </section>
+
+  <!-- ================= BRIEFING ================= -->
+  <section id="screen-briefing" class="screen hidden">
+    <div class="briefing-card">
+      <div class="brief-head">
+        <div>
+          <div class="brief-small">गोपनीय • केवल ऑपरेटर "अल्फा" के लिए</div>
+          <h2>मिशन ब्रीफिंग</h2>
+        </div>
+        <div class="brief-stamp">ATE</div>
+      </div>
+      <div id="briefing-text" class="briefing-text"></div>
+      <div class="brief-cols">
+        <div>
+          <h3>उद्देश्य</h3>
+          <ul id="briefing-objectives"></ul>
+        </div>
+        <div>
+          <h3>हथियार</h3>
+          <ul id="briefing-weapons"></ul>
+        </div>
+      </div>
+      <div class="briefing-actions">
+        <button id="btn-deploy" class="btn btn-primary">मिशन पर उतरो ▸</button>
+        <button id="btn-back-title" class="btn">◂ वापस</button>
+      </div>
+      <div class="brief-note">"मिशन पर उतरो" दबाने पर माउस कर्सर लॉक हो जाएगा। बाहर निकलने के लिए ESC दबाओ।</div>
+    </div>
+  </section>
+
+  <!-- ================= PAUSE ================= -->
+  <section id="screen-pause" class="screen hidden">
+    <div class="pause-card panel">
+      <div class="brief-small">खेल रुका हुआ है</div>
+      <h2>विराम</h2>
+      <div class="pause-buttons">
+        <button id="btn-resume" class="btn btn-primary">खेल जारी रखो</button>
+        <button id="btn-restart" class="btn">मिशन दोबारा शुरू करो</button>
+        <button id="btn-quit" class="btn">मुख्य मेन्यू पर जाओ</button>
+      </div>
+      <div class="pause-hint">माउस फिर से पकड़ने के लिए "खेल जारी रखो" दबाओ।</div>
+    </div>
+  </section>
+
+  <!-- ================= RESULT ================= -->
+  <section id="screen-result" class="screen hidden">
+    <div class="result-card">
+      <div id="result-small" class="brief-small">मिशन समाप्त</div>
+      <h2 id="result-title">मिशन पूरा</h2>
+      <p id="result-text"></p>
+      <div id="result-stats"></div>
+      <div class="result-buttons">
+        <button id="btn-again" class="btn btn-primary">फिर से खेलो</button>
+        <button id="btn-menu" class="btn">मुख्य मेन्यू</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="click-to-play" class="hidden">खेलने के लिए स्क्रीन पर क्लिक करो</div>
+
+  <!-- ================= CINEMATIC OVERLAY ================= -->
+  <div id="cine-layer" class="hidden">
+    <div id="cine-fade"></div>
+    <div class="cine-bar cine-top"></div>
+    <div class="cine-bar cine-bottom"></div>
+    <div id="cine-skip"></div>
+    <div id="cine-dialogue">
+      <div id="cine-speaker"></div>
+      <div id="cine-text"></div>
+    </div>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="js/assets-data.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/story.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/player.js"></script>
+<script src="js/c4.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
